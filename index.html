@@ -164,8 +164,10 @@ ol.steps li span{color:var(--muted);font-size:13.5px}
 table.part{border-collapse:separate;border-spacing:3px;margin-top:10px}
 table.part td{width:38px;height:14px;background:var(--panel2);border-radius:3px}
 table.part tr.on td,table.part td.on{background:var(--accent)}
-.subj{display:flex;gap:6px;margin:14px 14px 0;padding:4px;background:var(--bg);border:1px solid var(--line);border-radius:11px}
-.subj button{flex:1;border:none;background:transparent;color:var(--muted);font-weight:600;padding:7px 6px;border-radius:8px}
+.subj{display:flex;gap:3px;margin:14px 14px 0;padding:4px;background:var(--bg);border:1px solid var(--line);border-radius:11px}
+.subj button{flex:1;border:none;background:transparent;color:var(--muted);font-weight:600;padding:7px 2px;border-radius:8px;font-size:12.5px;white-space:nowrap}
+.fig{margin:14px 0;text-align:center}.fig img{max-width:min(100%,600px);background:#fff;border-radius:10px;padding:8px;border:1px solid var(--line)}.fig figcaption{font-size:12.5px;color:var(--muted);margin-top:4px}
+.calc-row{display:flex;gap:8px;align-items:center;margin:12px 0}.calc-row input{width:180px;font-size:16px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text)}
 .subj button.on{background:var(--panel2);color:var(--text);box-shadow:inset 0 -2px 0 var(--accent)}
 body[data-subj="sew"] .subj button.on{box-shadow:inset 0 -2px 0 var(--accent2)}
 pre.pyout{margin:0;background:#0b0d12;border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-family:var(--mono);font-size:13.5px;white-space:pre-wrap;max-height:360px;overflow:auto}
@@ -305,7 +307,7 @@ h3.grp-h{margin:26px 0 0;font-size:15px;color:var(--muted);letter-spacing:.03em}
 <div class="loading" id="loading"><div><div class="spin"></div><span id="loadmsg">SQL-Engine wird geladen …</span></div></div>
 <div class="app">
   <aside class="side" id="side">
-    <div class="subj"><button id="subjInsy" class="on">🗄️ INSY</button><button id="subjSew">🐍 SEW</button><button id="subjItp">📋 ITP</button></div>
+    <div class="subj"><button id="subjInsy" class="on">🗄️ INSY</button><button id="subjSew">🐍 SEW</button><button id="subjItp">📋 ITP</button><button id="subjSyt">⚡ SYT</button></div>
     <div class="brand"><h1 id="brandTitle">SQL lernen</h1><div class="sub" id="brandSub">INSY · 3. Jahrgang · SELECT bis JOIN</div></div>
     <div class="overall"><div id="overallBar"></div></div>
     <div class="overall-label" id="overallLabel"></div>
@@ -334,12 +336,13 @@ h3.grp-h{margin:26px 0 0;font-size:15px;color:var(--muted);letter-spacing:.03em}
 <script src="content.js"></script>
 <script src="sew-content.js"></script>
 <script src="itp-content.js"></script>
+<script src="syt-content.js"></script>
 <script>
 (function(){
 'use strict';
-const INSY = window.LESSONS, SEW = window.SEW_LESSONS || [], ITP = window.ITP_LESSONS || [];
+const INSY = window.LESSONS, SEW = window.SEW_LESSONS || [], ITP = window.ITP_LESSONS || [], SYT = window.SYT_LESSONS || [];
 let SUBJ = 'insy', L = INSY;
-function setSubject(x){ SUBJ = x; L = x === 'sew' ? SEW : x === 'itp' ? ITP : INSY; document.body.dataset.subj = x; try { localStorage.setItem('insy-sew-subj', x); } catch(e) {} }
+function setSubject(x){ SUBJ = x; L = x === 'sew' ? SEW : x === 'itp' ? ITP : x === 'syt' ? SYT : INSY; document.body.dataset.subj = x; try { localStorage.setItem('insy-sew-subj', x); } catch(e) {} }
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
@@ -535,9 +538,9 @@ function renderNav(){
   const all = L.flatMap(l => l.exercises), done = all.filter(e => store.done[e.id]).length;
   $('#overallBar').style.width = (100 * done / Math.max(1, all.length)) + '%';
   $('#overallLabel').textContent = done + ' von ' + all.length + ' Übungen gelöst';
-  $('#subjInsy').classList.toggle('on', SUBJ === 'insy'); $('#subjSew').classList.toggle('on', SUBJ === 'sew'); $('#subjItp').classList.toggle('on', SUBJ === 'itp');
-  $('#brandSub').textContent = SUBJ === 'sew' ? 'SEW · 3. Jahrgang · Python, Rekursion, Regex & Klassen' : SUBJ === 'itp' ? 'ITP · 3. Jahrgang · Projektmanagement' : 'INSY · 3. Jahrgang · SELECT bis JOIN';
-  $('#brandTitle').textContent = SUBJ === 'sew' ? 'Python lernen' : SUBJ === 'itp' ? 'Projektmanagement' : 'SQL lernen';
+  $('#subjInsy').classList.toggle('on', SUBJ === 'insy'); $('#subjSew').classList.toggle('on', SUBJ === 'sew'); $('#subjItp').classList.toggle('on', SUBJ === 'itp'); $('#subjSyt').classList.toggle('on', SUBJ === 'syt');
+  $('#brandSub').textContent = SUBJ === 'sew' ? 'SEW · 3. Jahrgang · Python, Rekursion, Regex & Klassen' : SUBJ === 'itp' ? 'ITP · 3. Jahrgang · Projektmanagement' : SUBJ === 'syt' ? 'SYT · Systemtechnik · Dioden & Filter' : 'INSY · 3. Jahrgang · SELECT bis JOIN';
+  $('#brandTitle').textContent = SUBJ === 'sew' ? 'Python lernen' : SUBJ === 'itp' ? 'Projektmanagement' : SUBJ === 'syt' ? 'Systemtechnik' : 'SQL lernen';
 }
 function currentRoute(){
   const h = (location.hash || '').slice(1);
@@ -546,8 +549,9 @@ function currentRoute(){
   if (h === 'start') { setSubject('insy'); return {name:'start'}; }
   if (h === 'sew') { setSubject('sew'); return {name:'start'}; }
   if (h === 'itp') { setSubject('itp'); return {name:'start'}; }
+  if (h === 'syt') { setSubject('syt'); return {name:'start'}; }
   const m = /^(.+)-uebung$/.exec(h), id = m ? m[1] : h;
-  for (const [subj, list] of [['insy', INSY], ['sew', SEW], ['itp', ITP]]) {
+  for (const [subj, list] of [['insy', INSY], ['sew', SEW], ['itp', ITP], ['syt', SYT]]) {
     const l = list.find(x => x.id === id);
     if (l) { setSubject(subj); return {name:'lesson', lesson:l, tab: m ? 'practice' : 'theory'}; }
   }
@@ -584,7 +588,14 @@ function renderStart(){
 }
 
 function renderSewStart(){
-  let h = SUBJ === 'itp' ? `<div class="crumbs">ITP · Informationstechnische Projekte</div><h2 class="title">Projektmanagement – Schritt für Schritt</h2>
+  let h = SUBJ === 'syt' ? `<div class="crumbs">SYT · Systemtechnik</div><h2 class="title">Dioden & Filter – Schritt für Schritt</h2>
+  <p class="source">Aus deiner Lernzusammenfassung „Systemtechnik – Dioden & Filter“ mit allen Skizzen</p>
+  <div class="how">
+    <div><b>1 · Theorie lesen</b>Jedes Kapitel erklärt den Stoff mit den Abbildungen aus der Zusammenfassung.</div>
+    <div><b>2 · Rechnen & üben</b>Rechenaufgaben mit automatischer Kontrolle (Z-Diode, Grenzfrequenz, dB), Quizfragen und Zeichen-Aufgaben mit Musterantwort.</div>
+    <div><b>3 · Checkliste</b>Am Ende die Test-Wiederholung mit allen Formeln auf einen Blick.</div>
+  </div>
+` : SUBJ === 'itp' ? `<div class="crumbs">ITP · Informationstechnische Projekte</div><h2 class="title">Projektmanagement – Schritt für Schritt</h2>
   <p class="source">Aus deinen Unterlagen: 1_introduction project management, 2_Project Phases und SIN-Obelisk Prozessanalyse</p>
   <div class="how">
     <div><b>1 · Theorie lesen</b>Der Stoff der Folien – auch das, was dort nur als Bild/Grafik steht, ist hier als Text erklärt.</div>
@@ -592,7 +603,7 @@ function renderSewStart(){
     <div><b>3 · Wiederholen</b>Am Ende die Test-Wiederholung mit allen wichtigen Punkten auf einen Blick.</div>
   </div>
 ` : `<div class="crumbs">SEW · Softwareentwicklung</div><h2 class="title">Python, Rekursion, Regex & Klassen – Schritt für Schritt</h2>
-  <p class="source">Aufgebaut wie sew.htl-villach.at · Jahr 3: Kapitel 1 „Einführung in Python“, Kapitel 2 „Rekursion“, Kapitel 4 „Klassen in Python“ und die passenden Aufgaben</p>
+  <p class="source">Aufgebaut wie sew.htl-villach.at · Jahr 3: Kapitel 1 „Einführung in Python“, Kapitel 2 „Rekursion“, Kapitel 3 „Reguläre Ausdrücke“, Kapitel 4 „Klassen in Python“ und die passenden Aufgaben</p>
   <div class="how">
     <div><b>1 · Theorie lesen</b>Jedes Kapitel erklärt den Stoff aus dem Skriptum. Alle Code-Beispiele kannst du direkt ausführen.</div>
     <div><b>2 · Selbst programmieren</b>Du schreibst echten Python-Code – er läuft direkt im Browser (Internet nötig, Python lädt beim ersten Mal ein paar Sekunden).</div>
@@ -651,6 +662,7 @@ function renderPractice(l){
   if (ex.type === 'multi') return renderMulti(l, idx, ex, body);
   if (ex.type === 'order') return renderOrder(l, idx, ex, body);
   if (ex.type === 'reflect') return renderReflect(l, idx, ex, body);
+  if (ex.type === 'calc') return renderCalc(l, idx, ex, body);
   if (ex.type === 'py') return renderPyExercise(l, idx, ex, body);
   if (ex.type === 'output') return renderOutputExercise(l, idx, ex, body);
   body.innerHTML = `<div class="practice"><div>
@@ -1281,6 +1293,39 @@ function renderReflect(l, idx, ex, body){
   };
 }
 
+/* ---- numeric calculation with tolerance ---- */
+function renderCalc(l, idx, ex, body){
+  body.innerHTML = `<div style="max-width:860px">${stripHTML(l, idx)}
+    <div class="task"><div class="head">Übung ${idx+1} von ${l.exercises.length} · <span class="typebadge">Rechnen</span>${store.done[ex.id] ? ' · <span style="color:var(--ok)">✓ gelöst</span>' : ''}</div><div class="text">${ex.task}</div></div>
+    <div class="calc-row"><input id="calcIn" inputmode="decimal" autocomplete="off" placeholder="Ergebnis"><b>${esc(ex.unit)}</b></div>
+    <div class="actions"><button class="primary" id="btnCalc">✓ Prüfen</button><button class="ghost" id="btnCalcSol">Lösungsweg zeigen</button><span class="muted" style="font-size:12.5px;align-self:center">Komma oder Punkt · auf ca. ${Math.round((ex.tol || 0.03) * 100) || 1} % genau</span></div>
+    <div class="feedback" id="fb"></div>${navHTML(l, idx)}</div>`;
+  const go = wireNav(l, idx), inp = $('#calcIn');
+  inp.value = store.code[ex.id] || '';
+  inp.addEventListener('input', () => { store.code[ex.id] = inp.value; save(); });
+  setTimeout(() => inp.focus(), 30);
+  const fb = (cls, html) => { const f = $('#fb'); f.className = 'feedback show ' + cls; f.innerHTML = html; };
+  const check = () => {
+    const raw = inp.value.trim().replace(/\s/g, '').replace(',', '.').replace(/[−–]/g, '-');
+    const v = parseFloat(raw);
+    if (!raw || isNaN(v)) { fb('info', 'Gib eine Zahl ein (in ' + esc(ex.unit) + ').'); return; }
+    const tol = Math.abs(ex.answer) * (ex.tol || 0.03) + 1e-9;
+    if (Math.abs(v - ex.answer) <= tol) {
+      store.done[ex.id] = true; save(); renderNav(); $('.ex-strip button.on').classList.add('done');
+      fb('ok', '✅ <b>Richtig!</b><div style="margin-top:6px">' + ex.steps + '</div>' + nextBtnHTML(l, idx)); bindNextBtn(l, idx, go);
+    } else {
+      const r = v / ex.answer, pow = Math.round(Math.log10(Math.abs(r)));
+      let hint = 'Noch nicht richtig. Kontrolliere Formel und Einsetzen.';
+      if (ex.answer * v < 0) hint = 'Das Vorzeichen stimmt nicht.';
+      else if (Math.abs(pow) >= 1 && Math.abs(Math.log10(Math.abs(r)) - pow) < 0.02) hint = 'Die Ziffern passen, aber die <b>Zehnerpotenz</b> nicht – prüfe die Einheit (' + esc(ex.unit) + ') und Vorsilben wie k, m, n.';
+      fb('err', '❌ ' + hint);
+    }
+  };
+  $('#btnCalc').onclick = check;
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') check(); });
+  $('#btnCalcSol').onclick = () => { store.peek[ex.id] = true; save(); fb('info', '📝 <b>Lösungsweg:</b><div style="margin-top:6px">' + ex.steps + '</div>'); };
+}
+
 /* ---- multiple choice with several correct answers (test rules) ---- */
 function renderMulti(l, idx, ex, body){
   body.innerHTML = `<div style="max-width:860px">${stripHTML(l, idx)}
@@ -1549,6 +1594,7 @@ $('#menuBtn').onclick = () => $('#side').classList.toggle('open');
 $('#subjInsy').onclick = () => { location.hash = 'start'; };
 $('#subjSew').onclick = () => { location.hash = 'sew'; };
 $('#subjItp').onclick = () => { location.hash = 'itp'; };
+$('#subjSyt').onclick = () => { location.hash = 'syt'; };
 $('#resetProgress').onclick = function(){
   if (this.dataset.c) { store = {done:{}, peek:{}, code:{}, last:null}; save(); delete this.dataset.c; this.textContent = 'Fortschritt zurücksetzen'; route(); }
   else { this.dataset.c = '1'; this.textContent = 'Wirklich? Nochmal klicken'; setTimeout(() => { delete this.dataset.c; this.textContent = 'Fortschritt zurücksetzen'; }, 4000); }
@@ -1559,7 +1605,7 @@ initSqlJs().then(async s => {
   $('#loadmsg').textContent = 'Datenbank wird geladen …';
   try { await getDB('northwind'); } catch(e) { $('#loadmsg').textContent = 'Fehler: ' + e.message; return; }
   $('#loading').remove();
-  if (!location.hash) { let last = 'insy'; try { last = localStorage.getItem('insy-sew-subj') || 'insy'; } catch(e) {} if (last === 'sew' || last === 'itp') { location.hash = last; return; } }
+  if (!location.hash) { let last = 'insy'; try { last = localStorage.getItem('insy-sew-subj') || 'insy'; } catch(e) {} if (last === 'sew' || last === 'itp' || last === 'syt') { location.hash = last; return; } }
   route();
   getDB('sakila').catch(() => {});
 }).catch(e => { $('#loadmsg').textContent = 'SQL-Engine konnte nicht starten: ' + e.message; });
