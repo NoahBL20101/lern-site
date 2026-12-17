@@ -157,6 +157,17 @@ ol.steps li span{color:var(--muted);font-size:13.5px}
 .quiz-opts button{text-align:left;padding:12px 14px;font-size:15px;border-radius:10px}
 .quiz-opts button.right{background:rgba(79,209,165,.15);border-color:var(--ok)}
 .quiz-opts button.wrong{background:rgba(255,107,107,.12);border-color:var(--err)}
+.quiz-opts.qgrid{grid-template-columns:1fr 1fr}.quiz-opts.qgrid button{padding:8px}.quiz-opts.qgrid svg{display:block;margin-top:6px}
+@media(max-width:800px){.quiz-opts.qgrid{grid-template-columns:1fr}}
+.svgfig{margin:14px 0;text-align:center}.svgfig svg{border:1px solid var(--line)}.svgfig figcaption{font-size:12.5px;color:var(--muted);margin-top:4px}
+.drawwrap{position:relative;max-width:600px;margin:12px 0;border-radius:10px;overflow:hidden;border:1px solid var(--line);touch-action:none}
+.drawwrap .draw-bg svg{display:block;width:100%;max-width:none!important;border-radius:0}
+.drawwrap canvas{position:absolute;inset:0;z-index:2;width:100%;height:100%;cursor:crosshair}
+.drawwrap .draw-sol{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity .25s}
+.drawwrap .draw-sol svg{width:100%;max-width:none!important;height:100%;background:transparent!important}
+.drawwrap.showsol .draw-sol{opacity:.8}
+.draw-tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0}
+.draw-tools button.pen{width:34px;height:30px;border-radius:8px}.draw-tools button.pen.on{outline:2px solid var(--accent)}
 .predict-q{background:#0b0d12;border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-family:var(--mono);font-size:14.5px;white-space:pre-wrap;margin:0}
 .predict-in{display:flex;gap:8px;align-items:center;margin:12px 0}
 .predict-in input{width:120px;font-family:var(--mono);font-size:16px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--text)}
@@ -663,6 +674,7 @@ function renderPractice(l){
   if (ex.type === 'order') return renderOrder(l, idx, ex, body);
   if (ex.type === 'reflect') return renderReflect(l, idx, ex, body);
   if (ex.type === 'calc') return renderCalc(l, idx, ex, body);
+  if (ex.type === 'draw') return renderDraw(l, idx, ex, body);
   if (ex.type === 'py') return renderPyExercise(l, idx, ex, body);
   if (ex.type === 'output') return renderOutputExercise(l, idx, ex, body);
   body.innerHTML = `<div class="practice"><div>
@@ -765,7 +777,7 @@ function renderSpecial(l, idx, ex, body){
   let h = `<div style="max-width:860px">${stripHTML(l, idx)}
     <div class="task"><div class="head">Übung ${idx+1} von ${l.exercises.length} · <span class="typebadge">${label}</span>${store.done[ex.id] ? ' · <span style="color:var(--ok)">✓ gelöst</span>' : ''}</div><div class="text">${ex.task}</div></div>`;
   if (ex.type === 'quiz') {
-    h += `<div class="quiz-opts">${ex.options.map((o, k) => `<button data-o="${k}">${String.fromCharCode(65+k)}) ${o}</button>`).join('')}</div>`;
+    h += `<div class="quiz-opts${ex.grid ? ' qgrid' : ''}">${ex.options.map((o, k) => `<button data-o="${k}"><b>${String.fromCharCode(65+k)})</b> ${o}</button>`).join('')}</div>`;
   } else {
     h += `<pre class="predict-q">${hl(ex.query)}</pre>
       <div class="predict-in"><span>${ex.answerFrom === 'value' ? 'Ergebnis-Wert:' : 'Anzahl Zeilen:'}</span><input id="guess" type="number" min="0" inputmode="numeric" placeholder="?"><button class="primary" id="btnGuess">✓ Prüfen</button><span class="spacer"></span></div>`;
@@ -790,7 +802,7 @@ function renderSpecial(l, idx, ex, body){
         fb('ok', '✅ <b>Richtig!</b> ' + ex.explain + solved()); bindNext();
       } else {
         b.classList.add('wrong');
-        fb('err', '❌ Leider nein – versuch es nochmal.');
+        fb('err', '❌ Leider nein' + (ex.why && ex.why[k] ? ' – ' + ex.why[k] : ' – versuch es nochmal.') + (ex.why && ex.why[k] ? ' <span class="muted">Versuch es nochmal.</span>' : ''));
       }
     });
   } else {
@@ -1291,6 +1303,45 @@ function renderReflect(l, idx, ex, body){
     f.innerHTML = '📝 <b>Musterantwort</b> – vergleiche mit deiner. Es gibt nicht nur eine richtige Lösung.<div style="margin-top:6px">' + ex.sample + '</div>' + nextBtnHTML(l, idx);
     bindNextBtn(l, idx, go);
   };
+}
+
+/* ---- draw on a sketch, then overlay the solution ---- */
+function renderDraw(l, idx, ex, body){
+  body.innerHTML = `<div style="max-width:860px">${stripHTML(l, idx)}
+    <div class="task"><div class="head">Übung ${idx+1} von ${l.exercises.length} · <span class="typebadge">Zeichnen</span>${store.done[ex.id] ? ' · <span style="color:var(--ok)">✓ erledigt</span>' : ''}</div><div class="text">${ex.task}</div></div>
+    <div class="draw-tools"><span class="muted" style="font-size:13px">Stift:</span>
+      <button class="pen on" data-c="#111" style="background:#111" title="schwarz"></button><button class="pen" data-c="#dc2626" style="background:#dc2626" title="rot"></button><button class="pen" data-c="#2563eb" style="background:#2563eb" title="blau"></button><button class="pen" data-c="#16a34a" style="background:#16a34a" title="grün"></button>
+      <button class="ghost" id="drUndo">↶ Rückgängig</button><button class="ghost" id="drClear">Alles löschen</button></div>
+    <div class="drawwrap" id="dw"><div class="draw-bg">${ex.bg}</div><canvas id="cv"></canvas><div class="draw-sol">${ex.solution}</div></div>
+    <div class="actions"><button class="primary" id="btnSol">Fertig – Lösung darüberlegen</button><button class="ghost" id="btnSolHide" style="display:none">Lösung ausblenden</button><span class="muted" style="font-size:12.5px;align-self:center">Mit Maus, Finger oder Stift zeichnen · deine Zeichnung wird gespeichert</span></div>
+    <div class="feedback" id="fb"></div>${navHTML(l, idx)}</div>`;
+  const go = wireNav(l, idx), wrap = $('#dw'), cv = $('#cv'), ctx = cv.getContext('2d');
+  let strokes = []; try { strokes = JSON.parse(store.code[ex.id] || '[]'); } catch(e) {}
+  let color = '#111', cur = null;
+  const size = () => { const r = wrap.getBoundingClientRect(), d = window.devicePixelRatio || 1; cv.width = r.width * d; cv.height = r.height * d; redraw(); };
+  const redraw = () => {
+    ctx.clearRect(0, 0, cv.width, cv.height); ctx.lineCap = ctx.lineJoin = 'round';
+    for (const s of strokes) { ctx.strokeStyle = s.c; ctx.lineWidth = 3 * (window.devicePixelRatio || 1); ctx.beginPath(); s.p.forEach(([x, y], i) => { const X = x * cv.width, Y = y * cv.height; i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }); if (s.p.length === 1) ctx.lineTo(s.p[0][0] * cv.width + .5, s.p[0][1] * cv.height); ctx.stroke(); }
+  };
+  const persist = () => { store.code[ex.id] = JSON.stringify(strokes); save(); };
+  const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
+  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); cur = {c: color, p: [pos(e)]}; strokes.push(cur); redraw(); });
+  cv.addEventListener('pointermove', e => { if (!cur) return; cur.p.push(pos(e)); redraw(); });
+  const end = () => { if (cur) { cur.p = cur.p.map(([x, y]) => [+x.toFixed(4), +y.toFixed(4)]); cur = null; persist(); } };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  body.querySelectorAll('.pen').forEach(b => b.onclick = () => { body.querySelectorAll('.pen').forEach(x => x.classList.remove('on')); b.classList.add('on'); color = b.dataset.c; });
+  $('#drUndo').onclick = () => { strokes.pop(); redraw(); persist(); };
+  $('#drClear').onclick = () => { strokes = []; redraw(); persist(); };
+  new ResizeObserver(size).observe(wrap); size();
+  $('#btnSol').onclick = () => {
+    const f = $('#fb');
+    if (!strokes.length) { f.className = 'feedback show info'; f.innerHTML = 'Zeichne zuerst selbst – dann legst du die Lösung darüber und vergleichst.'; return; }
+    wrap.classList.add('showsol'); $('#btnSolHide').style.display = '';
+    store.done[ex.id] = true; save(); renderNav(); $('.ex-strip button.on').classList.add('done');
+    f.className = 'feedback show ok'; f.innerHTML = '📐 <b>Lösung liegt jetzt über deiner Zeichnung</b> – vergleiche Verlauf, Werte und Beschriftung.' + (ex.explain ? '<div style="margin-top:6px">' + ex.explain + '</div>' : '') + nextBtnHTML(l, idx);
+    bindNextBtn(l, idx, go);
+  };
+  $('#btnSolHide').onclick = () => { const on = wrap.classList.toggle('showsol'); $('#btnSolHide').textContent = on ? 'Lösung ausblenden' : 'Lösung einblenden'; };
 }
 
 /* ---- numeric calculation with tolerance ---- */
